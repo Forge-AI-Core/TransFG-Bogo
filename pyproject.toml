@@ -1,0 +1,30 @@
+[project]
+name = "transfg-bogo"
+version = "0.1.0"
+description = "TransFG transferred to Bogonet 3-class hazardous-object classification (Phase 2 industrial dataset)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "torch==2.10.0+cu130",
+    "torchvision==0.25.0+cu130",
+    "numpy",
+    "scipy",
+    "pillow",
+    "matplotlib",
+    "opencv-python-headless",
+    "tensorboard",
+    "tqdm",
+    "ml-collections",
+    "ipykernel",
+]
+
+[tool.uv]
+# Tell uv that torch / torchvision come from a custom index (PyTorch CUDA 13.0 wheels for aarch64)
+[tool.uv.sources]
+torch       = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url  = "https://download.pytorch.org/whl/cu130"
+explicit = true

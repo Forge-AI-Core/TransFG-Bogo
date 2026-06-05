@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual env
+.venv/
+venv/
+env/
+
+# Build / packaging
+build/
+dist/
+*.egg-info/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ML artifacts — large / regenerable, kept out of git.
+# Tracked summaries live under result/<crop>/ instead.
+output/
+checkpoints/
+*.pth
+*.bin
+*.ckpt
+runs/
+events.out.tfevents.*
+wandb/
+mlruns/
+
+# Logs
+*.log
+logs/
+
+# Local config / secrets
+.env
+.env.local
+
+# Data (large — not committed)
+data/
+datasets/
