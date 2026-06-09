@@ -21,8 +21,8 @@ ImageNet-21k (ViT-B/16)  →  CUB → Aircraft → Stanford Cars  →  Bogonet 3
 Crop-expansion ablation (0 / 10 / 25 %) on a shared image-level split (leakage 0)
 to measure how much surrounding context the model needs.
 
-This branch (**SCRUM-57**) delivers the **10pct crop expansion** full run (8000 step) + result artifacts.
-Sibling tickets: SCRUM-47 (25pct, merged), SCRUM-58 (0pct) for the 3-way crop ablation.
+This branch (**SCRUM-58**) delivers the **0pct crop expansion** (tight bbox, no surrounding context) full run (8000 step) + result artifacts. With this branch the 3-way crop ablation is complete.
+Sibling tickets: SCRUM-47 (25pct, merged), SCRUM-57 (10pct, merged).
 
 ---
 
@@ -49,45 +49,45 @@ uv run python run_bogonet_train.py ...
 
 ---
 
-## 2. 🏋️ Training (this branch: crop=10pct)
+## 2. 🏋️ Training (this branch: crop=0pct)
 
 ```bash
 # python run_bogonet_train.py --steps <N> --expansion <crop>
-uv run python run_bogonet_train.py --steps 8000 --expansion 10pct --eval_every 500
+uv run python run_bogonet_train.py --steps 8000 --expansion 0pct --eval_every 500
 ```
 - **Backbone init**: Cars checkpoint (CUB → Aircraft → Cars chain from the sibling academic repo). `part_head` (196→3) is re-initialized.
 - **Class imbalance** (cut 54 % / danger 30 % / excluded 16 %) → `--balanced` (WeightedRandomSampler, default on, train loader only).
 - Optimizer = SGD(lr=3e-2, momentum=0.9, weight_decay=0), cosine schedule with 500-step warmup, fp16, max_grad_norm=1.0.
 - **Best checkpoint** is selected by **balanced accuracy** (mean per-class recall).
 - Resume a stopped run: `--resume`.
-- Full hyperparameters → [`result/10pct/parameters.md`](result/10pct/parameters.md)
+- Full hyperparameters → [`result/0pct/parameters.md`](result/0pct/parameters.md)
 
-## 3. 📊 Result — 10pct crop, 8000 step
+## 3. 📊 Result — 0pct crop, 8000 step
 
 Reported with **balanced accuracy** (mean per-class recall — the meaningful metric under imbalance), plus per-class **precision / recall / F1** and a **confusion matrix**.
 
 | metric | value |
 | :--- | :--- |
-| balanced accuracy (best) | **70.83 %** |
-| per-class recall (cut / danger / excluded) | 0.73 / 0.66 / 0.74 |
-| per-class precision (cut / danger / excluded) | 0.81 / 0.63 / 0.60 |
-| per-class F1 (cut / danger / excluded) | 0.77 / 0.64 / 0.66 |
+| balanced accuracy (best) | **67.42 %** |
+| per-class recall (cut / danger / excluded) | 0.68 / 0.64 / 0.70 |
+| per-class precision (cut / danger / excluded) | 0.79 / 0.58 / 0.55 |
+| per-class F1 (cut / danger / excluded) | 0.73 / 0.61 / 0.62 |
 
-**Crop-expansion ablation outlook** (same split02, 8000 step each):
+**Crop-expansion ablation — 3-way complete** (same split02, 8000 step each, identical hyperparams):
 
 | crop | balanced acc | ticket |
 | :--- | ---: | :--- |
 | 25pct | 71.85 % | SCRUM-47 (merged) |
-| **10pct** (this branch) | **70.83 %** | SCRUM-57 |
-| 0pct  | _TBD_ | SCRUM-58 |
+| 10pct | 70.83 % | SCRUM-57 (merged) |
+| **0pct** (this branch) | **67.42 %** | SCRUM-58 |
 
-> Tighter crop (10pct) lands −1.02 %p below 25pct. Per-class pattern is non-uniform: `excluded` (minority) actually **gains** recall with tight crop (+4.0 %p), while `danger` (safety-critical) **loses** (−5.9 %p). Surrounding context helps the harder safety class.
+> TransFG shows a **monotone decrease 25 > 10 > 0**. The 0pct branch (tight bbox, no surrounding context) drops **−4.43 %p** vs 25pct — surrounding context is informative for this classifier. The safety-critical `danger` class loses the most: recall 72.2 % (25pct) → 66.3 % (10pct) → 63.7 % (0pct), a **−8.5 %p** drop end-to-end. **Tight bbox alone is insufficient for safety-grade hazard detection** — keep the 25pct expansion for deployment.
 
-**Train/Val overfit check (10pct):**
+**Train/Val overfit check (0pct):**
 
-![Train/Val overfit check — 10pct (TransFG)](result/10pct/overfit_curve.png)
+![Train/Val overfit check — 0pct (TransFG)](result/0pct/overfit_curve.png)
 
-Full artifacts in this branch: [`result/10pct/`](result/10pct/) — `metrics.md` (P/R/F1+confusion), `parameters.md` (hyperparams), `train_val_history.md` + `overfit_curve.png` (overfit check).
+Full artifacts in this branch: [`result/0pct/`](result/0pct/) — `metrics.md` (P/R/F1+confusion), `parameters.md` (hyperparams), `train_val_history.md` + `overfit_curve.png` (overfit check).
 
 > ⚠️ 8000 step is **not yet converged** — absolute numbers may improve with longer training. Cross-model comparisons should be read as *trends*, not strict rankings.
 
