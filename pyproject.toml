@@ -16,6 +16,7 @@ dependencies = [
     "tqdm",
     "ml-collections",
     "ipykernel",
+    "scikit-learn>=1.9.0",
 ]
 
 [tool.uv]
