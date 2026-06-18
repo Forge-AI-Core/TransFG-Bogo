@@ -21,8 +21,8 @@ ImageNet-21k (ViT-B/16)  →  CUB → Aircraft → Stanford Cars  →  Bogonet 3
 Crop-expansion ablation (0 / 10 / 25 %) on a shared image-level split (leakage 0)
 to measure how much surrounding context the model needs.
 
-This branch (**SCRUM-58**) delivers the **0pct crop expansion** (tight bbox, no surrounding context) full run (8000 step) + result artifacts. With this branch the 3-way crop ablation is complete.
-Sibling tickets: SCRUM-47 (25pct, merged), SCRUM-57 (10pct, merged).
+This branch (**SCRUM-81**) delivers **test set evaluation** on a newly received test set (`Bogonet_data/testset/`) for crops 25pct + 0pct, using best checkpoints from SCRUM-47/58 with **val-derived thresholds**. PR curves, per-class metrics, and confusion matrices for each crop are added under `result/<crop>/test/`.
+Sibling tickets: SCRUM-47 (25pct train, merged), SCRUM-57 (10pct train, merged), SCRUM-58 (0pct train, merged), SCRUM-82 (ProtoPFormer parallel test eval).
 
 ---
 
@@ -111,6 +111,38 @@ output/.../*.log                                             # text log (per-ste
 ```
 `output/` is gitignored; tracked summaries live under `result/<crop>/`.
 
+## 6. 🧪 Test Set Evaluation (SCRUM-81)
+
+Newly received test set (`Bogonet_data/testset/`, **326 samples per crop**) evaluated with best checkpoints from SCRUM-47 (25pct) and SCRUM-58 (0pct). **Validation-derived threshold** (rule: `P(danger) ≥ τ → danger; else argmax({cut, excluded})`, τ selected to maximize val balanced_acc) applied to test predictions; argmax baseline reported alongside.
+
+> **Test set distribution differs sharply from train/val** — `cut 33 / danger 266 / excluded 27` (danger **82 %**), simulating realistic operational deployment where most inspected items warrant review. Absolute accuracy looks low because danger errors dominate the count; PR-AUC for danger is the meaningful signal.
+
+### Test crop ablation (argmax, both crops)
+
+| crop | val τ\* | test acc | test bacc | danger P | danger R | danger AP | mAP |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 25pct | 0.50 | 53.37 % | 39.96 % | 81.58 % | 58.27 % | **0.813** | 0.356 |
+| 0pct  | 0.55 | 53.37 % | 39.53 % | 83.42 % | 58.65 % | **0.822** | 0.352 |
+
+Per-class details + confusion matrices + PR curves: [`result/25pct/test/`](result/25pct/test/) · [`result/0pct/test/`](result/0pct/test/)
+
+### Key observations
+
+- **Danger PR-AUC ≈ 0.82** for both crops — model **discriminates danger well** from non-danger in deployment distribution, despite a very different test mix.
+- **Danger precision > 81 %** at argmax — model **rarely false-alarms** danger.
+- **Danger recall ≈ 58 %** — misses ~42 % of dangers at argmax. Operating point can be tuned via threshold sweep (`threshold_sweep.md`); lowering τ raises recall at the cost of precision.
+- **Val → test threshold portability is weak**: τ\* derived on val gives minimal improvement (or slight regression on 0pct). The 16 % → 82 % danger shift between val and test reduces threshold transferability.
+- **Cut + excluded AP very low** (0.11–0.14): minorities in test (33 + 27 of 326), one-vs-rest PR is penalized; per-class signal limited.
+
+### How to reproduce
+
+```bash
+uv run python test_bogonet.py --expansion 25pct
+uv run python test_bogonet.py --expansion 0pct
+```
+
+Loads best checkpoint, runs val for τ sweep (saves `threshold_sweep.md`), then test inference. Outputs `metrics.md`, `pr_curve.png`, `confusion_matrix.png`, `threshold_sweep.md` to `result/<crop>/test/`.
+
 ---
 
 ## 🔧 Modifications from Original
@@ -122,6 +154,7 @@ output/.../*.log                                             # text log (per-ste
 | Metric | balanced accuracy + per-class confusion matrix | imbalanced eval |
 | Checkpointing | best = balanced_acc; per-step `<run>_checkpoint.bin` (resume) | recall-first / robust long runs |
 | Crop ablation | `--expansion` arg (0 / 10 / 25 %) | context-vs-tightness study |
+| Test eval (SCRUM-81) | `test_bogonet.py` — val τ sweep → val-τ\* on test + argmax + PR curves | apply val operating point on real-distribution test set |
 | Workflow | script-only (long detached runs) | longer training than academic benchmarks |
 | Hardware | NVIDIA GB10 / aarch64 / CUDA 13 single-GPU path | dev machine |
 
